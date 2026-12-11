@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220" role="img" aria-labelledby="title desc">
+<title id="title">The Research Desk logo</title><desc id="desc">Minimal research folio with an evidence checkmark and wordmark.</desc>
+<rect width="900" height="220" fill="none"/>
+<g transform="translate(28 24)">
+  <rect x="6" y="5" width="132" height="160" rx="18" fill="#1B2230" stroke="#CDBB91" stroke-width="4"/>
+  <path d="M34 48h76M34 76h58M34 104h48" stroke="#E8E6E0" stroke-width="8" stroke-linecap="round" opacity=".88"/>
+  <circle cx="112" cy="132" r="26" fill="#83B49A"/>
+  <path d="m99 132 9 9 18-21" fill="none" stroke="#11151D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="196" y="112" fill="#E8E6E0" font-family="Inter,Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="2">THE RESEARCH DESK</text>
+<text x="200" y="158" fill="#CDBB91" font-family="Inter,Arial,sans-serif" font-size="22" letter-spacing="4">INDEPENDENT · VERIFIABLE · TRANSPARENT</text>
+</svg>

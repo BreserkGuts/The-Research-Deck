@@ -1,0 +1,11 @@
+flowchart LR
+  Learner([Financial Learner])
+  Investor([Aspiring Investor])
+  Lead([Student Research Lead])
+  App[The Research Desk]
+  Learner -->|Create research| App
+  Investor -->|Quick / Deep research| App
+  Lead -->|Inspect evidence and export| App
+  App -->|View progress and saved memo| Learner
+  App -->|View risks and scenarios| Investor
+  App -->|Review traceable claims| Lead

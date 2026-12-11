@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: research_desk_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: research_desk
+    ports:
+      - "5432:5432"
+    volumes:
+      - research_desk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d research_desk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  research_desk_pgdata:

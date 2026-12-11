@@ -1,0 +1,69 @@
+erDiagram
+  RESEARCH_RUN ||--o{ AGENT_EXECUTION : has
+  RESEARCH_RUN ||--o{ EVIDENCE_SOURCE : collects
+  RESEARCH_RUN ||--o{ CLAIM : contains
+  RESEARCH_RUN ||--o{ RESEARCH_FINDING : contains
+  RESEARCH_RUN ||--o| SYNTHESIS_REPORT : produces
+  RESEARCH_RUN ||--o| RELIABILITY_SCORE : scores
+  RESEARCH_RUN ||--o{ RUN_EVENT : emits
+  CLAIM ||--o{ CLAIM_EVIDENCE : links
+  EVIDENCE_SOURCE ||--o{ CLAIM_EVIDENCE : supports
+  RESEARCH_RUN {
+    uuid id PK
+    string ticker
+    string mode
+    string status
+    int coverage_percent
+    datetime created_at
+  }
+  AGENT_EXECUTION {
+    uuid id PK
+    uuid run_id FK
+    string agent_type
+    string status
+    json output_json
+  }
+  EVIDENCE_SOURCE {
+    uuid id PK
+    uuid run_id FK
+    string url
+    string publisher
+    datetime published_at
+    datetime retrieved_at
+    boolean is_demo
+  }
+  CLAIM {
+    uuid id PK
+    uuid run_id FK
+    string claim_type
+    text text
+  }
+  CLAIM_EVIDENCE {
+    uuid claim_id FK
+    uuid evidence_source_id FK
+    string relationship
+  }
+  RESEARCH_FINDING {
+    uuid id PK
+    uuid run_id FK
+    string agent_type
+    text body
+  }
+  SYNTHESIS_REPORT {
+    uuid run_id PK,FK
+    string outlook
+    text executive_summary
+  }
+  RELIABILITY_SCORE {
+    uuid run_id PK,FK
+    int overall_score
+    string formula_version
+    json weights_json
+  }
+  RUN_EVENT {
+    bigint id PK
+    uuid run_id FK
+    string event_type
+    json payload_json
+    datetime created_at
+  }

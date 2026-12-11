@@ -1,0 +1,112 @@
+"""Application configuration and secret-safe status helpers."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Server-side application settings loaded from environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: Literal["development", "test", "production"] = "development"
+    app_name: str = "The Research Desk"
+    web_origin: str = "http://localhost:3000"
+    api_base_url: str = "http://localhost:8000"
+    database_url: str = "sqlite+pysqlite:///./research_desk.db"
+    research_provider_mode: Literal["mock", "live"] = "mock"
+    llm_provider: Literal["gemini"] = "gemini"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    market_data_api_key: str = ""
+    news_api_key: str = ""
+    macro_data_api_key: str = ""
+    log_level: str = "INFO"
+    cors_origins: str = "http://localhost:3000"
+    run_timeout_seconds: int = Field(default=240, ge=10, le=900)
+    agent_max_retries: int = Field(default=1, ge=0, le=5)
+
+    @field_validator("research_provider_mode", mode="before")
+    @classmethod
+    def _normalize_mode(cls, value: str) -> str:
+        return str(value).strip().lower()
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+        if self.web_origin and self.web_origin not in origins:
+            origins.append(self.web_origin)
+        return origins
+
+    def secret_values(self) -> list[str]:
+        """Return configured secret strings for log redaction."""
+        candidates = [
+            self.gemini_api_key,
+            self.market_data_api_key,
+            self.news_api_key,
+            self.macro_data_api_key,
+        ]
+        return [val for val in candidates if val and len(val.strip()) >= 4]
+
+    def missing_live_keys(self) -> list[str]:
+        """Return list of env var names missing when live mode is enabled."""
+        missing: list[str] = []
+        if not self.gemini_api_key.strip():
+            missing.append("GEMINI_API_KEY")
+        if not self.market_data_api_key.strip():
+            missing.append("MARKET_DATA_API_KEY")
+        if not self.news_api_key.strip():
+            missing.append("NEWS_API_KEY")
+        if not self.macro_data_api_key.strip():
+            missing.append("MACRO_DATA_API_KEY")
+        return missing
+
+    def config_status_payload(self) -> dict[str, object]:
+        """Return non-secret configuration flags for the UI and health checks."""
+        return {
+            "app_name": self.app_name,
+            "environment": self.app_env,
+            "provider_mode": self.research_provider_mode,
+            "is_demo_mode": self.research_provider_mode == "mock",
+            "llm_provider": self.llm_provider,
+            "llm_configured": bool(self.gemini_api_key.strip()),
+            "providers": {
+                "market": {
+                    "configured": self.research_provider_mode == "mock"
+                    or bool(self.market_data_api_key.strip()),
+                    "mode": self.research_provider_mode,
+                },
+                "news": {
+                    "configured": self.research_provider_mode == "mock"
+                    or bool(self.news_api_key.strip()),
+                    "mode": self.research_provider_mode,
+                },
+                "macro": {
+                    "configured": self.research_provider_mode == "mock"
+                    or bool(self.macro_data_api_key.strip()),
+                    "mode": self.research_provider_mode,
+                },
+                "llm": {
+                    "configured": self.research_provider_mode == "mock"
+                    or bool(self.gemini_api_key.strip()),
+                    "mode": self.research_provider_mode,
+                },
+            },
+            "auth_enabled": False,
+            "single_user_local_warning": (
+                "Running in local single-user development mode without authentication."
+            ),
+        }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings."""
+    return Settings()

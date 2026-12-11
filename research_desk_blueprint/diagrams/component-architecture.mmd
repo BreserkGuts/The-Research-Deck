@@ -1,0 +1,19 @@
+flowchart TB
+  B[Browser] --> W[Next.js Web App]
+  W -->|REST + SSE| API[FastAPI Modular Monolith]
+  subgraph API["FastAPI Modular Monolith"]
+    R[API Routers] --> S[Application Services]
+    S --> O[LangGraph Orchestrator]
+    O --> M[Market Intelligence Adapter]
+    O --> N[News & Sentiment Adapter]
+    O --> X[Macroeconomic Adapter]
+    O --> V[Evidence Validation]
+    V --> Y[Research Synthesis Agent]
+    V --> Q[Deterministic Reliability Engine]
+    S --> P[Repositories]
+  end
+  P --> DB[(PostgreSQL)]
+  M -. mock/live .-> EXT[External Data Providers]
+  N -. mock/live .-> EXT
+  X -. mock/live .-> EXT
+  Y -. server-side .-> LLM[Gemini Adapter]

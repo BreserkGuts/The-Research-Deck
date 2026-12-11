@@ -1,0 +1,1750 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "The Research Desk API",
+    "description": "Multi-agent investment research assistant API. Educational research only \u2014 not personalized financial advice.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Health Check",
+        "description": "Liveness check.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Readiness Check",
+        "description": "Readiness check including database connectivity.",
+        "operationId": "readiness_check_api_v1_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/config/status": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Get Config Status",
+        "description": "Return non-secret configuration flags (never API keys or tokens).",
+        "operationId": "get_config_status_api_v1_config_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Config Status Api V1 Config Status Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/methodology/reliability": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Get Reliability Methodology",
+        "description": "Return weights, formula version, and conservative scoring documentation.",
+        "operationId": "get_reliability_methodology_api_v1_methodology_reliability_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodologyResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs": {
+      "post": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Create Research Run",
+        "description": "Create a queued research run and launch asynchronous LangGraph execution.",
+        "operationId": "create_research_run_api_v1_research_runs_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateResearchRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateResearchRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "List Research Runs",
+        "description": "List saved research runs with optional ticker and status filters.",
+        "operationId": "list_research_runs_api_v1_research_runs_get",
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticker"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 24
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs/{run_id}": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Get Research Run",
+        "description": "Retrieve run metadata and current agent statuses.",
+        "operationId": "get_research_run_api_v1_research_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs/{run_id}/report": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Get Research Report",
+        "description": "Retrieve complete or partial research report for a completed run.",
+        "operationId": "get_research_report_api_v1_research_runs__run_id__report_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs/{run_id}/events": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Get Research Events",
+        "description": "Replay persisted run events since after_seq.",
+        "operationId": "get_research_events_api_v1_research_runs__run_id__events_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "after_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunEventResponse"
+                  },
+                  "title": "Response Get Research Events Api V1 Research Runs  Run Id  Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs/{run_id}/cancel": {
+      "post": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Cancel Research Run",
+        "description": "Best-effort cancellation for queued or running research runs.",
+        "operationId": "cancel_research_run_api_v1_research_runs__run_id__cancel_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs/{run_id}/export.md": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Export Research Markdown",
+        "description": "Download formatted Markdown research memo with evidence links.",
+        "operationId": "export_research_markdown_api_v1_research_runs__run_id__export_md_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research-runs/{run_id}/stream": {
+      "get": {
+        "tags": [
+          "research-desk"
+        ],
+        "summary": "Stream Research Events",
+        "description": "Stream run progress over Server-Sent Events with Last-Event-ID replay.",
+        "operationId": "stream_research_events_api_v1_research_runs__run_id__stream_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "after_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After Seq"
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentExecutionSummary": {
+        "properties": {
+          "agent_type": {
+            "type": "string",
+            "enum": [
+              "market",
+              "news",
+              "macro",
+              "synthesis"
+            ],
+            "title": "Agent Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "completed",
+              "failed",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricItem"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent_type",
+          "status"
+        ],
+        "title": "AgentExecutionSummary",
+        "description": "Public agent status summary for run progress and reports."
+      },
+      "ClaimEvidenceLink": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Evidence Id"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "context"
+            ],
+            "title": "Relationship"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "relationship"
+        ],
+        "title": "ClaimEvidenceLink",
+        "description": "Claim-to-evidence relationship item."
+      },
+      "ClaimItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "agent_type": {
+            "type": "string",
+            "enum": [
+              "market",
+              "news",
+              "macro",
+              "synthesis"
+            ],
+            "title": "Agent Type"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "claim_type": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "interpretation",
+              "hypothesis"
+            ],
+            "title": "Claim Type"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Label"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Evidence Ids"
+          },
+          "evidence_links": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimEvidenceLink"
+            },
+            "type": "array",
+            "title": "Evidence Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_type",
+          "text",
+          "claim_type"
+        ],
+        "title": "ClaimItem",
+        "description": "Persisted claim with linked evidence IDs."
+      },
+      "CompanyContext": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exchange": {
+            "type": "string",
+            "title": "Exchange"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": "USD"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "exchange"
+        ],
+        "title": "CompanyContext",
+        "description": "Resolved equity identity and market boundary metadata."
+      },
+      "CreateResearchRunRequest": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Ticker"
+          },
+          "research_question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Research Question"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "deep"
+            ],
+            "title": "Mode",
+            "default": "quick"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ticker",
+          "research_question"
+        ],
+        "title": "CreateResearchRunRequest",
+        "description": "Input contract matching contracts/research-run.schema.json."
+      },
+      "CreateResearchRunResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "deep"
+            ],
+            "title": "Mode"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "stream_url": {
+            "type": "string",
+            "title": "Stream Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ticker",
+          "status",
+          "mode",
+          "created_at",
+          "stream_url"
+        ],
+        "title": "CreateResearchRunResponse",
+        "description": "Response returned immediately when a run is queued."
+      },
+      "DisagreementItem": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "perspectives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Perspectives"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "perspectives",
+          "summary"
+        ],
+        "title": "DisagreementItem",
+        "description": "Explicit record of conflicting perspectives across evidence or agents."
+      },
+      "EvidenceItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "credibility_tier": {
+            "type": "string",
+            "title": "Credibility Tier"
+          },
+          "origin_key": {
+            "type": "string",
+            "title": "Origin Key"
+          },
+          "snippet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snippet"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "title",
+          "publisher",
+          "source_type",
+          "retrieved_at",
+          "credibility_tier",
+          "origin_key",
+          "is_demo",
+          "is_stale"
+        ],
+        "title": "EvidenceItem",
+        "description": "Persisted evidence source returned in report payloads."
+      },
+      "FindingItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "agent_type": {
+            "type": "string",
+            "enum": [
+              "market",
+              "news",
+              "macro",
+              "synthesis"
+            ],
+            "title": "Agent Type"
+          },
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Importance"
+          },
+          "claim_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Claim Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "agent_type",
+          "heading",
+          "body",
+          "importance"
+        ],
+        "title": "FindingItem",
+        "description": "Persisted research finding."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "app_name": {
+            "type": "string",
+            "title": "App Name"
+          },
+          "provider_mode": {
+            "type": "string",
+            "title": "Provider Mode"
+          },
+          "database": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "app_name",
+          "provider_mode"
+        ],
+        "title": "HealthResponse",
+        "description": "Health/readiness payload."
+      },
+      "MethodologyDimensionInfo": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "weight",
+          "description"
+        ],
+        "title": "MethodologyDimensionInfo",
+        "description": "Public documentation for one reliability scoring dimension."
+      },
+      "MethodologyResponse": {
+        "properties": {
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version"
+          },
+          "interpretation": {
+            "type": "string",
+            "title": "Interpretation"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/MethodologyDimensionInfo"
+            },
+            "type": "array",
+            "title": "Dimensions"
+          },
+          "conservative_policy": {
+            "type": "string",
+            "title": "Conservative Policy"
+          },
+          "educational_boundary": {
+            "type": "string",
+            "title": "Educational Boundary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "formula_version",
+          "interpretation",
+          "dimensions",
+          "conservative_policy",
+          "educational_boundary"
+        ],
+        "title": "MethodologyResponse",
+        "description": "Response for GET /api/v1/methodology/reliability."
+      },
+      "MetricItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "default": ""
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "unit",
+          "period"
+        ],
+        "title": "MetricItem",
+        "description": "Structured financial or macro metric with plain-language learner note."
+      },
+      "ReliabilityDimensionDetail": {
+        "properties": {
+          "score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score"
+          },
+          "weight": {
+            "type": "number",
+            "title": "Weight"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "weight",
+          "label",
+          "explanation"
+        ],
+        "title": "ReliabilityDimensionDetail",
+        "description": "Single deterministic reliability dimension score and explanation."
+      },
+      "ReliabilitySummary": {
+        "properties": {
+          "overall_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Score"
+          },
+          "formula_version": {
+            "type": "string",
+            "title": "Formula Version"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Calculated At"
+          },
+          "dimensions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReliabilityDimensionDetail"
+            },
+            "type": "object",
+            "title": "Dimensions"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Inputs"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Evidence reliability is not investment confidence or a prediction."
+          }
+        },
+        "type": "object",
+        "required": [
+          "formula_version",
+          "calculated_at",
+          "dimensions"
+        ],
+        "title": "ReliabilitySummary",
+        "description": "Full deterministic reliability breakdown for a run."
+      },
+      "ReportResponse": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunSummaryResponse"
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanyContext"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo"
+          },
+          "outlook": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "mixed",
+              "cautious",
+              "insufficient_evidence"
+            ],
+            "title": "Outlook"
+          },
+          "executive_summary": {
+            "type": "string",
+            "title": "Executive Summary"
+          },
+          "coverage_percent": {
+            "type": "integer",
+            "title": "Coverage Percent"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentExecutionSummary"
+            },
+            "type": "array",
+            "title": "Agents"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingItem"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimItem"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "bull_case": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bull Case"
+          },
+          "base_case": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Base Case"
+          },
+          "bear_case": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bear Case"
+          },
+          "key_risks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Risks"
+          },
+          "disagreements": {
+            "items": {
+              "$ref": "#/components/schemas/DisagreementItem"
+            },
+            "type": "array",
+            "title": "Disagreements"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "reliability": {
+            "$ref": "#/components/schemas/ReliabilitySummary"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "educational_disclaimer": {
+            "type": "string",
+            "title": "Educational Disclaimer",
+            "default": "Educational research only. Not personalized financial advice or a buy/sell recommendation."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run",
+          "company",
+          "is_demo",
+          "outlook",
+          "executive_summary",
+          "coverage_percent",
+          "agents",
+          "findings",
+          "claims",
+          "evidence",
+          "bull_case",
+          "base_case",
+          "bear_case",
+          "key_risks",
+          "disagreements",
+          "limitations",
+          "reliability",
+          "generated_at"
+        ],
+        "title": "ReportResponse",
+        "description": "Complete or partial structured research memo."
+      },
+      "RunEventResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "event_type": {
+            "type": "string",
+            "title": "Event Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "agent_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "market",
+                  "news",
+                  "macro",
+                  "synthesis"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Type"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "seq",
+          "run_id",
+          "event_type",
+          "status",
+          "message",
+          "created_at"
+        ],
+        "title": "RunEventResponse",
+        "description": "Persisted run lifecycle event for replay and SSE."
+      },
+      "RunListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummaryResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "RunListResponse",
+        "description": "Paginated history response."
+      },
+      "RunSummaryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "company_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company Name"
+          },
+          "exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "research_question": {
+            "type": "string",
+            "title": "Research Question"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "quick",
+              "deep"
+            ],
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "coverage_percent": {
+            "type": "integer",
+            "title": "Coverage Percent"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": true
+          },
+          "overall_reliability": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Reliability"
+          },
+          "outlook": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "mixed",
+                  "cautious",
+                  "insufficient_evidence"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlook"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentExecutionSummary"
+            },
+            "type": "array",
+            "title": "Agents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ticker",
+          "research_question",
+          "mode",
+          "status",
+          "coverage_percent",
+          "created_at"
+        ],
+        "title": "RunSummaryResponse",
+        "description": "Run metadata returned by list and detail endpoints."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "formula_version": "1.0",
+  "dimensions": [
+    {
+      "key": "source_credibility",
+      "label": "Source credibility",
+      "weight": 0.3
+    },
+    {
+      "key": "freshness",
+      "label": "Data freshness",
+      "weight": 0.2
+    },
+    {
+      "key": "evidence_completeness",
+      "label": "Evidence completeness",
+      "weight": 0.2
+    },
+    {
+      "key": "cross_source_agreement",
+      "label": "Cross-source agreement",
+      "weight": 0.15
+    },
+    {
+      "key": "data_completeness",
+      "label": "Data completeness",
+      "weight": 0.15
+    }
+  ],
+  "interpretation": "Evidence reliability only; not investment confidence, prediction, or recommendation."
+}

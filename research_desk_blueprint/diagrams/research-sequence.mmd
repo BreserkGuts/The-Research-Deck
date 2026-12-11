@@ -1,0 +1,27 @@
+sequenceDiagram
+  actor User
+  participant Web as Next.js
+  participant API as FastAPI
+  participant Graph as LangGraph
+  participant DB as PostgreSQL
+  participant SSE as SSE Stream
+  User->>Web: Submit ticker, question, mode
+  Web->>API: POST /research-runs
+  API->>DB: Persist queued run
+  API-->>Web: run_id + stream_url
+  Web->>API: Open SSE stream
+  API->>Graph: Start graph
+  Graph->>Graph: Resolve company
+  par Independent research
+    Graph->>Graph: Market agent
+  and
+    Graph->>Graph: News agent
+  and
+    Graph->>Graph: Macro agent
+  end
+  Graph->>Graph: Validate and normalize evidence
+  Graph->>Graph: Synthesis agent
+  Graph->>Graph: Deterministic reliability
+  Graph->>DB: Persist report and events
+  API-->>SSE: Progress and completion events
+  SSE-->>Web: Update progress/report
