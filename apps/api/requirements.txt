@@ -1,0 +1,10 @@
+alembic>=1.14.0
+fastapi>=0.115.6
+httpx>=0.28.1
+langgraph>=0.2.60
+pydantic>=2.10.4
+pydantic-settings>=2.7.1
+psycopg[binary]>=3.2.4
+sqlalchemy>=2.0.37
+uvicorn[standard]>=0.34.0
+google-genai>=1.0.0

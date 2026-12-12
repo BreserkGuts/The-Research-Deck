@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     research_provider_mode: Literal["mock", "live"] = "mock"
     llm_provider: Literal["gemini"] = "gemini"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     market_data_api_key: str = ""
     news_api_key: str = ""
     macro_data_api_key: str = ""
