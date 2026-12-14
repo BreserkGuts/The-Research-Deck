@@ -110,3 +110,6 @@ To switch to live mode later:
 ### Deployment Compatibility (Vercel + Render)
 - **Render (`apps/api`)**: Install from `apps/api/requirements.txt` (or `uv sync`), run `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Macro separation fields (`macro_analysis`) are stored inside the existing `AgentExecution.output_json` JSON column and all new `Settings` flags (`MACRO_PROMPT_VERSION`, `MACRO_REGIME_INFERENCE_ENABLED`, `MACRO_MIN_INDICATORS_FOR_REGIME`, `MACRO_STALE_DAYS_THRESHOLD`) have safe defaults, so zero new env vars or breaking migrations are needed.
 - **Vercel (`apps/web`)**: Root directory `apps/web`, build command `pnpm build`, with `NEXT_PUBLIC_API_BASE_URL` pointing to your Render backend URL.
+
+
+**Backend** - https://the-research-deck.onrender.com
