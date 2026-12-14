@@ -17,6 +17,29 @@ ImportanceLevel = Literal["low", "medium", "high"]
 OutlookType = Literal["positive", "mixed", "cautious", "insufficient_evidence"]
 CredibilityTier = Literal["primary", "institutional", "reputable_secondary", "secondary", "unknown"]
 RelationshipType = Literal["supports", "contradicts", "context"]
+MacroIndicatorStatus = Literal["observed", "missing", "stale"]
+MacroDataStatus = Literal["complete", "partial", "unavailable"]
+MacroRegimeClassification = Literal[
+    "restrictive_moderating",
+    "restrictive_inflationary",
+    "neutral_steady",
+    "accommodative_growth",
+    "slowdown_headwind",
+    "mixed_uncertain",
+    "insufficient_evidence",
+]
+MacroPolicyStance = Literal[
+    "restrictive",
+    "neutral",
+    "accommodative",
+    "mixed",
+    "insufficient_evidence",
+]
+MacroRegimeInferenceSource = Literal[
+    "deterministic_rules",
+    "llm_structured",
+    "fallback_rules",
+]
 
 _TICKER_RE = re.compile(r"^[A-Za-z0-9.-]{1,12}$")
 
@@ -133,6 +156,55 @@ class AgentFindingInput(BaseModel):
     confidence_label: ConfidenceLabel | None = None
 
 
+class ObservedMacroIndicator(BaseModel):
+    """Factual macroeconomic indicator observed from an authoritative provider (never inferred)."""
+
+    name: str
+    label: str
+    value: float | None = None
+    unit: str
+    geography: str = "United States"
+    period: str
+    as_of: datetime | None = None
+    status: MacroIndicatorStatus = "observed"
+    source_ref: str | None = None
+    publisher: str | None = None
+    is_demo: bool = True
+
+
+class InferredMacroRegimeLLMOutput(BaseModel):
+    """Structured LLM schema for macro regime inference (strictly non-factual)."""
+
+    classification: MacroRegimeClassification
+    label: str
+    stance: MacroPolicyStance
+    claim_type: Literal["interpretation", "hypothesis"] = "interpretation"
+    confidence_label: ConfidenceLabel = "medium"
+    summary: str
+    rationale: str
+    supporting_indicators: list[str] = Field(default_factory=list)
+    missing_indicators: list[str] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
+
+
+class InferredMacroRegime(InferredMacroRegimeLLMOutput):
+    """Inferred macroeconomic regime strictly separated from observed indicators."""
+
+    inference_source: MacroRegimeInferenceSource = "deterministic_rules"
+    prompt_version: str = "2.0"
+
+
+class MacroContextAnalysis(BaseModel):
+    """Explicit separation of observed macro data vs. inferred market regime."""
+
+    prompt_version: str = "2.0"
+    data_status: MacroDataStatus = "complete"
+    observed_indicators: list[ObservedMacroIndicator] = Field(default_factory=list)
+    inferred_regime: InferredMacroRegime | None = None
+    separation_enforced: bool = True
+    warnings: list[str] = Field(default_factory=list)
+
+
 class SpecialistOutput(BaseModel):
     """Validated specialist output matching docs/05-agent-and-reliability-spec.md."""
 
@@ -144,6 +216,7 @@ class SpecialistOutput(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     source_ids: list[str] = Field(default_factory=list)
     raw_evidence: list[RawEvidenceItem] = Field(default_factory=list)
+    macro_analysis: MacroContextAnalysis | None = None
     error_code: str | None = None
 
 
@@ -200,6 +273,7 @@ class AgentExecutionSummary(BaseModel):
     summary: str | None = None
     limitations: list[str] = Field(default_factory=list)
     metrics: list[MetricItem] = Field(default_factory=list)
+    macro_analysis: MacroContextAnalysis | None = None
     error_code: str | None = None
 
 
@@ -315,6 +389,7 @@ class ReportResponse(BaseModel):
     disagreements: list[DisagreementItem]
     limitations: list[str]
     reliability: ReliabilitySummary
+    macro_analysis: MacroContextAnalysis | None = None
     generated_at: datetime
     educational_disclaimer: str = (
         "Educational research only. Not personalized financial advice or a buy/sell recommendation."

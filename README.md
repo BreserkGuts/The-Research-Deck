@@ -19,7 +19,7 @@
 2. **Parallel specialist fan-out** via LangGraph:
    - **Market Intelligence** (financials, ratios, plain-language metric notes)
    - **News & Sentiment** (catalysts, documented sentiment rubric, syndication deduplication)
-   - **Macroeconomic Context** (US policy rates, inflation, GDP growth)
+   - **Macroeconomic Context** (US policy rates, inflation, growth; strictly separates factual observed indicators from inferred market regime under Macro Prompt `v2.0`)
 3. **Validate & normalize evidence** (URL/timestamp validation, staleness flagging, origin deduplication)
 4. **Research synthesis** (executes only after specialist branches complete/fail; produces outlook, bull/base/bear considerations, disagreements, caveats)
 5. **Deterministic reliability scoring** (non-LLM Python engine scoring 5 weighted dimensions)
@@ -106,3 +106,7 @@ To switch to live mode later:
 2. Add keys **only** to your local `.env` (never commit `.env`, and never prefix keys with `NEXT_PUBLIC_`).
 3. Set `RESEARCH_PROVIDER_MODE=live` in `.env` and restart the FastAPI server.
 4. Check `/settings` or `GET /api/v1/config/status` to confirm readiness flags.
+
+### Deployment Compatibility (Vercel + Render)
+- **Render (`apps/api`)**: Install from `apps/api/requirements.txt` (or `uv sync`), run `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Macro separation fields (`macro_analysis`) are stored inside the existing `AgentExecution.output_json` JSON column and all new `Settings` flags (`MACRO_PROMPT_VERSION`, `MACRO_REGIME_INFERENCE_ENABLED`, `MACRO_MIN_INDICATORS_FOR_REGIME`, `MACRO_STALE_DAYS_THRESHOLD`) have safe defaults, so zero new env vars or breaking migrations are needed.
+- **Vercel (`apps/web`)**: Root directory `apps/web`, build command `pnpm build`, with `NEXT_PUBLIC_API_BASE_URL` pointing to your Render backend URL.

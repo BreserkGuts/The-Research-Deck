@@ -51,6 +51,14 @@ export default function SettingsPage() {
             <p className="text-xs text-[#A4ABB8]">
               Environment: <code>{config.environment}</code> · LLM Provider:{" "}
               <code>{config.llm_provider}</code>
+              {config.macro_prompt_version
+                ? ` · Macro Prompt: v${config.macro_prompt_version}`
+                : ""}
+              {typeof config.macro_regime_inference_enabled === "boolean"
+                ? ` · Macro Regime Inference: ${
+                    config.macro_regime_inference_enabled ? "Enabled" : "Disabled"
+                  }`
+                : ""}
             </p>
             <div className="rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-amber-100">
               <Lock className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />

@@ -20,6 +20,11 @@ LOG_LEVEL=INFO
 CORS_ORIGINS=http://localhost:3000
 RUN_TIMEOUT_SECONDS=240
 AGENT_MAX_RETRIES=1
+# Optional Macro Separation settings (defaults shown; safe for Render/Vercel):
+# MACRO_PROMPT_VERSION=2.0
+# MACRO_REGIME_INFERENCE_ENABLED=true
+# MACRO_MIN_INDICATORS_FOR_REGIME=2
+# MACRO_STALE_DAYS_THRESHOLD=45
 ```
 Do not add actual keys, example-looking valid keys, or frontend `NEXT_PUBLIC_` variables for secrets. Web may expose only non-secret feature flags.
 

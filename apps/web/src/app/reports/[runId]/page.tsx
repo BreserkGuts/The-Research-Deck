@@ -100,6 +100,9 @@ export default function ReportPage({
   const renderAgentSection = (agentKey: "market" | "news" | "macro") => {
     const agent = report.agents.find((a) => a.agent_type === agentKey);
     const findings = report.findings.filter((f) => f.agent_type === agentKey);
+    const macroAnalysis =
+      agentKey === "macro" ? agent?.macro_analysis ?? report.macro_analysis ?? null : null;
+
     return (
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B2230]/15 pb-4">
@@ -117,6 +120,202 @@ export default function ReportPage({
           </div>
           {agent && <StatusBadge status={agent.status} className="bg-[#11151D]" />}
         </div>
+
+        {/* Non-misleading Macro Observed Data vs. Inferred Market Regime Separation */}
+        {agentKey === "macro" && agent?.status === "failed" && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-700/30 bg-rose-50 p-4 text-xs text-rose-950"
+          >
+            <div className="font-semibold">
+              Macroeconomic Context Unavailable ({agent.error_code ?? "FAILED"})
+            </div>
+            <p className="mt-1 leading-relaxed">
+              Observed macro indicators could not be retrieved and no market regime
+              was inferred or fabricated. Other completed specialist tabs remain valid.
+            </p>
+          </div>
+        )}
+
+        {agentKey === "macro" && macroAnalysis && agent?.status !== "failed" && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#1B2230]/20 bg-[#1B2230]/5 px-4 py-3 text-xs text-[#2C3440]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-[#11151D]">
+                  Observed Data vs. Inferred Market Regime Separation (Prompt v
+                  {macroAnalysis.prompt_version})
+                </span>
+                <span className="rounded bg-[#11151D] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#E8E6E0]">
+                  Data Status: {macroAnalysis.data_status}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-[#4B5565]">
+                Factual provider series are isolated from the inferred market regime.
+                Missing indicators stay <em>Not available</em> and are never fabricated.
+              </p>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              {/* Layer 1: Observed Macro Indicators */}
+              <div className="rounded-xl border border-[#1B2230]/15 border-l-4 border-l-[#7FA7D8] bg-white/85 p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#295186]">
+                      Layer 1 · Factual Observation
+                    </div>
+                    <h3 className="text-sm font-semibold text-[#11151D]">
+                      Observed Macroeconomic Indicators
+                    </h3>
+                  </div>
+                  <span className="rounded bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-900">
+                    FACT
+                  </span>
+                </div>
+
+                {macroAnalysis.observed_indicators.length === 0 ? (
+                  <p className="text-xs text-[#596272]">
+                    No observed macroeconomic indicators were returned by the provider.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {macroAnalysis.observed_indicators.map((ind) => (
+                      <div
+                        key={ind.name}
+                        className="rounded-lg border border-[#1B2230]/10 bg-[#F4F1E8]/55 px-3 py-2.5 text-xs"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-semibold text-[#11151D]">
+                            {ind.label}
+                          </span>
+                          <span className="font-bold text-[#1B2230]">
+                            {ind.value !== null
+                              ? `${ind.value} ${ind.unit}`
+                              : "Not available"}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#596272]">
+                          <span>
+                            {ind.geography} · {ind.period}
+                            {ind.as_of
+                              ? ` · As of ${formatUtcTimestamp(ind.as_of)}`
+                              : ""}
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                              ind.status === "observed"
+                                ? "bg-emerald-100 text-emerald-900"
+                                : ind.status === "stale"
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-slate-200 text-slate-800"
+                            )}
+                          >
+                            {ind.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Layer 2: Inferred Market Regime */}
+              <div className="rounded-xl border border-[#1B2230]/15 border-l-4 border-l-[#A99BCB] bg-white/85 p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#5B4B8A]">
+                      Layer 2 · Interpretive Inference
+                    </div>
+                    <h3 className="text-sm font-semibold text-[#11151D]">
+                      Inferred Market Regime (Not Observed Fact)
+                    </h3>
+                  </div>
+                  {macroAnalysis.inferred_regime && (
+                    <span className="rounded bg-purple-100 px-2 py-0.5 text-[10px] font-bold uppercase text-purple-950">
+                      {macroAnalysis.inferred_regime.claim_type} ·{" "}
+                      {macroAnalysis.inferred_regime.confidence_label} confidence
+                    </span>
+                  )}
+                </div>
+
+                {!macroAnalysis.inferred_regime ? (
+                  <p className="text-xs text-[#596272]">
+                    Inferred market regime is unavailable because macro data was
+                    not retrieved.
+                  </p>
+                ) : (
+                  <div className="space-y-3 text-xs text-[#2C3440]">
+                    <div className="rounded-lg border border-[#1B2230]/10 bg-[#F4F1E8]/55 p-3">
+                      <div className="font-semibold text-[#11151D]">
+                        {macroAnalysis.inferred_regime.label}
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-[#4B5565]">
+                        <span>
+                          Stance:{" "}
+                          <strong>{macroAnalysis.inferred_regime.stance}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Source:{" "}
+                          <code>{macroAnalysis.inferred_regime.inference_source}</code>
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="leading-relaxed">
+                      {macroAnalysis.inferred_regime.rationale}
+                    </p>
+
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="rounded border border-[#1B2230]/10 bg-white p-2.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#4B5565]">
+                          Grounded In Observed Indicators
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#11151D]">
+                          {macroAnalysis.inferred_regime.supporting_indicators.length > 0
+                            ? macroAnalysis.inferred_regime.supporting_indicators.join(", ")
+                            : "None"}
+                        </p>
+                      </div>
+                      <div className="rounded border border-[#1B2230]/10 bg-white p-2.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#4B5565]">
+                          Missing / Unobserved Indicators
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#11151D]">
+                          {macroAnalysis.inferred_regime.missing_indicators.length > 0
+                            ? macroAnalysis.inferred_regime.missing_indicators.join(", ")
+                            : "None"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {macroAnalysis.inferred_regime.caveats.length > 0 && (
+                      <div className="rounded border border-amber-800/20 bg-amber-50 p-2.5 text-[11px] text-amber-950">
+                        <div className="font-semibold">Regime Caveats</div>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                          {macroAnalysis.inferred_regime.caveats.map((cav, idx) => (
+                            <li key={idx}>{cav}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {macroAnalysis.warnings.length > 0 && (
+              <div className="rounded-lg border border-amber-800/25 bg-amber-50 p-3 text-xs text-amber-950">
+                <div className="font-semibold">Macro Separation &amp; Data Diagnostics</div>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                  {macroAnalysis.warnings.map((w, i) => (
+                    <li key={i}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Metrics with plain-language learner notes */}
         {agent && agent.metrics.length > 0 && (

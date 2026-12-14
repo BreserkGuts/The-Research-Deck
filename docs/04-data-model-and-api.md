@@ -138,6 +138,14 @@ Base: `/api/v1`
     },
     "disclaimer":"Evidence reliability is not investment confidence or a prediction."
   },
+  "macro_analysis": {
+    "prompt_version": "2.0",
+    "data_status": "complete",
+    "observed_indicators": [],
+    "inferred_regime": null,
+    "separation_enforced": true,
+    "warnings": []
+  },
   "generated_at": "..."
 }
 ```

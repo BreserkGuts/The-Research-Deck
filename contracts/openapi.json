@@ -622,6 +622,16 @@
             "type": "array",
             "title": "Metrics"
           },
+          "macro_analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MacroContextAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "error_code": {
             "anyOf": [
               {
@@ -1081,6 +1091,162 @@
         "title": "HealthResponse",
         "description": "Health/readiness payload."
       },
+      "InferredMacroRegime": {
+        "properties": {
+          "classification": {
+            "type": "string",
+            "enum": [
+              "restrictive_moderating",
+              "restrictive_inflationary",
+              "neutral_steady",
+              "accommodative_growth",
+              "slowdown_headwind",
+              "mixed_uncertain",
+              "insufficient_evidence"
+            ],
+            "title": "Classification"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "restrictive",
+              "neutral",
+              "accommodative",
+              "mixed",
+              "insufficient_evidence"
+            ],
+            "title": "Stance"
+          },
+          "claim_type": {
+            "type": "string",
+            "enum": [
+              "interpretation",
+              "hypothesis"
+            ],
+            "title": "Claim Type",
+            "default": "interpretation"
+          },
+          "confidence_label": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence Label",
+            "default": "medium"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "supporting_indicators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supporting Indicators"
+          },
+          "missing_indicators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Indicators"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caveats"
+          },
+          "inference_source": {
+            "type": "string",
+            "enum": [
+              "deterministic_rules",
+              "llm_structured",
+              "fallback_rules"
+            ],
+            "title": "Inference Source",
+            "default": "deterministic_rules"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version",
+            "default": "2.0"
+          }
+        },
+        "type": "object",
+        "required": [
+          "classification",
+          "label",
+          "stance",
+          "summary",
+          "rationale"
+        ],
+        "title": "InferredMacroRegime",
+        "description": "Inferred macroeconomic regime strictly separated from observed indicators."
+      },
+      "MacroContextAnalysis": {
+        "properties": {
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version",
+            "default": "2.0"
+          },
+          "data_status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "partial",
+              "unavailable"
+            ],
+            "title": "Data Status",
+            "default": "complete"
+          },
+          "observed_indicators": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedMacroIndicator"
+            },
+            "type": "array",
+            "title": "Observed Indicators"
+          },
+          "inferred_regime": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InferredMacroRegime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "separation_enforced": {
+            "type": "boolean",
+            "title": "Separation Enforced",
+            "default": true
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "title": "MacroContextAnalysis",
+        "description": "Explicit separation of observed macro data vs. inferred market regime."
+      },
       "MethodologyDimensionInfo": {
         "properties": {
           "key": {
@@ -1208,6 +1374,100 @@
         ],
         "title": "MetricItem",
         "description": "Structured financial or macro metric with plain-language learner note."
+      },
+      "ObservedMacroIndicator": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "geography": {
+            "type": "string",
+            "title": "Geography",
+            "default": "United States"
+          },
+          "period": {
+            "type": "string",
+            "title": "Period"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "missing",
+              "stale"
+            ],
+            "title": "Status",
+            "default": "observed"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "unit",
+          "period"
+        ],
+        "title": "ObservedMacroIndicator",
+        "description": "Factual macroeconomic indicator observed from an authoritative provider (never inferred)."
       },
       "ReliabilityDimensionDetail": {
         "properties": {
@@ -1393,6 +1653,16 @@
           },
           "reliability": {
             "$ref": "#/components/schemas/ReliabilitySummary"
+          },
+          "macro_analysis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MacroContextAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "generated_at": {
             "type": "string",

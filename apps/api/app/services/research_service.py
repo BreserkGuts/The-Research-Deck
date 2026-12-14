@@ -30,6 +30,7 @@ from app.schemas.research import (
     DisagreementItem,
     EvidenceItem,
     FindingItem,
+    MacroContextAnalysis,
     MetricItem,
     ReliabilityDimensionDetail,
     ReliabilitySummary,
@@ -63,9 +64,16 @@ def _event_to_schema(event: RunEvent) -> RunEventResponse:
 
 def _agent_to_summary(agent_row: Any) -> AgentExecutionSummary:
     metrics: list[MetricItem] = []
+    macro_analysis: MacroContextAnalysis | None = None
     if agent_row.output_json and isinstance(agent_row.output_json, dict):
         raw_metrics = agent_row.output_json.get("metrics", [])
         metrics = [MetricItem.model_validate(m) for m in raw_metrics]
+        raw_macro = agent_row.output_json.get("macro_analysis")
+        if raw_macro is not None:
+            try:
+                macro_analysis = MacroContextAnalysis.model_validate(raw_macro)
+            except Exception:
+                macro_analysis = None
     return AgentExecutionSummary(
         agent_type=agent_row.agent_type,
         status=agent_row.status,
@@ -75,6 +83,7 @@ def _agent_to_summary(agent_row: Any) -> AgentExecutionSummary:
         summary=agent_row.summary,
         limitations=list(agent_row.limitations or []),
         metrics=metrics,
+        macro_analysis=macro_analysis,
         error_code=agent_row.error_code,
     )
 
@@ -131,6 +140,7 @@ class ResearchService:
             "provider_mode": cfg.research_provider_mode,
             "llm_provider": cfg.llm_provider,
             "formula_version": "1.0",
+            "macro_prompt_version": cfg.macro_prompt_version,
         }
         run = self._repo.create_run(
             db,
@@ -226,6 +236,10 @@ class ResearchService:
             config=OrchestratorConfig(
                 run_timeout_seconds=cfg.run_timeout_seconds,
                 agent_max_retries=cfg.agent_max_retries,
+                macro_prompt_version=cfg.macro_prompt_version,
+                macro_regime_inference_enabled=cfg.macro_regime_inference_enabled,
+                macro_min_indicators_for_regime=cfg.macro_min_indicators_for_regime,
+                macro_stale_days_threshold=cfg.macro_stale_days_threshold,
             ),
         )
 
@@ -445,6 +459,10 @@ class ResearchService:
         disagreements = [
             DisagreementItem.model_validate(item) for item in (synth.disagreements or [])
         ]
+        macro_summary = next(
+            (a.macro_analysis for a in summary.agents if a.agent_type == "macro" and a.macro_analysis),
+            None,
+        )
 
         return ReportResponse(
             run=summary,
@@ -464,6 +482,7 @@ class ResearchService:
             disagreements=disagreements,
             limitations=list(synth.limitations or []),
             reliability=reliability,
+            macro_analysis=macro_summary,
             generated_at=synth.generated_at,
         )
 
@@ -516,6 +535,42 @@ class ResearchService:
         for finding in report.findings:
             lines.append(f"### [{finding.agent_type.upper()}] {finding.heading}")
             lines.append(finding.body)
+            lines.append("")
+
+        if report.macro_analysis is not None:
+            ma = report.macro_analysis
+            lines.extend(
+                [
+                    "## Macroeconomic Separation (Observed Data vs. Inferred Regime)",
+                    f"- **Macro Prompt Version:** `v{ma.prompt_version}` | **Data Status:** `{ma.data_status}` | **Separation Enforced:** `{ma.separation_enforced}`",
+                    "",
+                    "### Observed Macroeconomic Indicators (Factual Provider Data)",
+                    "| Indicator | Value | Geography | Period | Status |",
+                    "|---|---:|---|---|---|",
+                ]
+            )
+            for ind in ma.observed_indicators:
+                val_str = f"{ind.value} {ind.unit}" if ind.value is not None else "Not available"
+                lines.append(
+                    f"| {ind.label} | {val_str} | {ind.geography} | {ind.period} | `{ind.status}` |"
+                )
+            lines.append("")
+            lines.append("### Inferred Market Regime (Interpretation — Not Observed Fact)")
+            if ma.inferred_regime is not None:
+                reg = ma.inferred_regime
+                lines.extend(
+                    [
+                        f"- **Regime:** {reg.label} (`{reg.classification}`, stance: `{reg.stance}`)",
+                        f"- **Claim Classification:** `{reg.claim_type}` | **Confidence:** `{reg.confidence_label}` | **Source:** `{reg.inference_source}`",
+                        f"- **Rationale:** {reg.rationale}",
+                        f"- **Supporting Indicators:** {', '.join(reg.supporting_indicators) if reg.supporting_indicators else 'None'}",
+                        f"- **Missing Indicators:** {', '.join(reg.missing_indicators) if reg.missing_indicators else 'None'}",
+                    ]
+                )
+                for cav in reg.caveats:
+                    lines.append(f"- **Caveat:** {cav}")
+            else:
+                lines.append("- Inferred market regime unavailable.")
             lines.append("")
 
         lines.append("## Disagreements & Caveats")

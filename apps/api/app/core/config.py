@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     run_timeout_seconds: int = Field(default=240, ge=10, le=900)
     agent_max_retries: int = Field(default=1, ge=0, le=5)
+    macro_prompt_version: str = "2.0"
+    macro_regime_inference_enabled: bool = True
+    macro_min_indicators_for_regime: int = Field(default=2, ge=1, le=5)
+    macro_stale_days_threshold: int = Field(default=45, ge=7, le=365)
 
     @field_validator("research_provider_mode", mode="before")
     @classmethod
@@ -100,6 +104,8 @@ class Settings(BaseSettings):
                 },
             },
             "auth_enabled": False,
+            "macro_prompt_version": self.macro_prompt_version,
+            "macro_regime_inference_enabled": self.macro_regime_inference_enabled,
             "single_user_local_warning": (
                 "Running in local single-user development mode without authentication."
             ),

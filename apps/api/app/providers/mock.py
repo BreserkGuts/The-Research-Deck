@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 from app.core.errors import UnsupportedTickerError
+from app.domain.macro.regime import enforce_macro_separation
 from app.schemas.research import (
     AgentFindingInput,
     CompanyContext,
@@ -432,11 +433,10 @@ class MockMacroProvider:
 
         findings = [
             AgentFindingInput(
-                heading="DEMO DATA — US interest rate backdrop and valuation sensitivity",
+                heading="DEMO DATA — Observed US interest rate series",
                 body=(
-                    "DEMO DATA: With illustrative US benchmark policy rates around 4.25%, "
-                    "equity discount rates remain elevated compared with the 2010s. Businesses "
-                    "with strong cash generation are typically less exposed to refinancing costs."
+                    "DEMO DATA: Observed US policy rate fixture stands at 4.25% (Q4 2026, United States). "
+                    "This finding reports the observed indicator series only."
                 ),
                 claim_type="fact",
                 evidence_refs=["macro-rates-series"],
@@ -444,25 +444,37 @@ class MockMacroProvider:
                 confidence_label="high",
             ),
             AgentFindingInput(
-                heading="DEMO DATA — Moderating US inflation & steady GDP growth",
+                heading="DEMO DATA — Observed US inflation & real GDP growth",
                 body=(
-                    f"DEMO DATA: Illustrative US Core CPI of 2.6% and 2.1% GDP growth point to "
-                    f"resilient enterprise spending relevant to {company.sector or 'US equities'}, "
-                    "though macro shifts do not guarantee company-level performance."
+                    "DEMO DATA: Observed US Core CPI stands at 2.6% YoY (Nov 2026) and US real GDP growth "
+                    "at 2.1% annualized (Q3 2026)."
+                ),
+                claim_type="fact",
+                evidence_refs=["macro-cpi-gdp"],
+                importance="high",
+                confidence_label="high",
+            ),
+            AgentFindingInput(
+                heading="DEMO DATA — Inferred macro regime: Restrictive Policy / Moderating Inflation",
+                body=(
+                    f"DEMO DATA (Interpretation): Taken together, 4.25% policy rates, 2.6% Core CPI, and "
+                    f"2.1% real GDP growth indicate a restrictive policy / moderating inflation regime for "
+                    f"{company.sector or 'US equities'}. Regime classification is interpretive and does not "
+                    "guarantee company-level outcomes."
                 ),
                 claim_type="interpretation",
-                evidence_refs=["macro-cpi-gdp"],
+                evidence_refs=["macro-rates-series", "macro-cpi-gdp"],
                 importance="medium",
                 confidence_label="medium",
             ),
         ]
 
-        return SpecialistOutput(
+        output = SpecialistOutput(
             agent="macro",
             status="completed",
             summary=(
-                "DEMO DATA: Illustrative US macro conditions show moderating 2.6% inflation, "
-                "2.1% real GDP growth, and 4.25% policy rates."
+                "DEMO DATA: Observed US macro indicators show 4.25% policy rate, 2.6% Core CPI, "
+                "and 2.1% real GDP growth; inferred regime is Restrictive Policy / Moderating Inflation."
             ),
             findings=findings,
             metrics=[
@@ -511,6 +523,12 @@ class MockMacroProvider:
             source_ids=["macro-rates-series", "macro-cpi-gdp"],
             raw_evidence=[ev_rates, ev_gdp],
         )
+        separated, _ = enforce_macro_separation(
+            output,
+            company=company,
+            reference_time=now,
+        )
+        return separated
 
 
 class MockLLMProvider:

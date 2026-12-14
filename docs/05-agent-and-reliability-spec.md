@@ -42,6 +42,7 @@ Never force a numerical metric when the provider does not return one. Null means
 - Rates, inflation, growth, currency, and economic factors relevant to the company/sector.
 - Explain why each factor may matter; do not claim causality without evidence.
 - Identify geography and time period for every macro indicator.
+- **Observed vs. Inferred Separation (Prompt v2.0):** Strictly separate `observed_indicators` (factual provider series with `status`: `observed | missing | stale`) from `inferred_regime` (`claim_type`: `interpretation | hypothesis`, never `fact`). Never fabricate or backfill missing (`null`) indicators; fall back to conservative deterministic rules if model output is malformed or cites unobserved indicators.
 
 ### 4. Research Synthesis
 - Runs after specialist work and evidence validation.

@@ -4,6 +4,26 @@ export type AgentType = "market" | "news" | "macro" | "synthesis";
 export type AgentStatus = "pending" | "running" | "completed" | "failed" | "skipped";
 export type ClaimType = "fact" | "interpretation" | "hypothesis";
 export type OutlookType = "positive" | "mixed" | "cautious" | "insufficient_evidence";
+export type MacroIndicatorStatus = "observed" | "missing" | "stale";
+export type MacroDataStatus = "complete" | "partial" | "unavailable";
+export type MacroRegimeClassification =
+  | "restrictive_moderating"
+  | "restrictive_inflationary"
+  | "neutral_steady"
+  | "accommodative_growth"
+  | "slowdown_headwind"
+  | "mixed_uncertain"
+  | "insufficient_evidence";
+export type MacroPolicyStance =
+  | "restrictive"
+  | "neutral"
+  | "accommodative"
+  | "mixed"
+  | "insufficient_evidence";
+export type MacroRegimeInferenceSource =
+  | "deterministic_rules"
+  | "llm_structured"
+  | "fallback_rules";
 
 export interface CreateResearchRunRequest {
   ticker: string;
@@ -31,6 +51,44 @@ export interface MetricItem {
   is_demo: boolean;
 }
 
+export interface ObservedMacroIndicator {
+  name: string;
+  label: string;
+  value: number | null;
+  unit: string;
+  geography: string;
+  period: string;
+  as_of: string | null;
+  status: MacroIndicatorStatus;
+  source_ref: string | null;
+  publisher: string | null;
+  is_demo: boolean;
+}
+
+export interface InferredMacroRegime {
+  classification: MacroRegimeClassification;
+  label: string;
+  stance: MacroPolicyStance;
+  claim_type: "interpretation" | "hypothesis";
+  confidence_label: "low" | "medium" | "high";
+  summary: string;
+  rationale: string;
+  supporting_indicators: string[];
+  missing_indicators: string[];
+  caveats: string[];
+  inference_source: MacroRegimeInferenceSource;
+  prompt_version: string;
+}
+
+export interface MacroContextAnalysis {
+  prompt_version: string;
+  data_status: MacroDataStatus;
+  observed_indicators: ObservedMacroIndicator[];
+  inferred_regime: InferredMacroRegime | null;
+  separation_enforced: boolean;
+  warnings: string[];
+}
+
 export interface AgentExecutionSummary {
   agent_type: AgentType;
   status: AgentStatus;
@@ -40,6 +98,7 @@ export interface AgentExecutionSummary {
   summary: string | null;
   limitations: string[];
   metrics: MetricItem[];
+  macro_analysis?: MacroContextAnalysis | null;
   error_code: string | null;
 }
 
@@ -170,6 +229,7 @@ export interface ReportResponse {
   disagreements: DisagreementItem[];
   limitations: string[];
   reliability: ReliabilitySummary;
+  macro_analysis?: MacroContextAnalysis | null;
   generated_at: string;
   educational_disclaimer: string;
 }
@@ -183,6 +243,8 @@ export interface ConfigStatusResponse {
   llm_configured: boolean;
   providers: Record<string, { configured: boolean; mode: string }>;
   auth_enabled: boolean;
+  macro_prompt_version?: string;
+  macro_regime_inference_enabled?: boolean;
   single_user_local_warning: string;
 }
 

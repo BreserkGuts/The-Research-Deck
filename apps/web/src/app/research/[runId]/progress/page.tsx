@@ -318,6 +318,31 @@ export default function RunProgressPage({
                   Duration: {agent.duration_ms} ms
                 </div>
               )}
+              {agent.agent_type === "macro" && agent.macro_analysis && (
+                <div className="mt-2 rounded border border-[#83B49A]/25 bg-[#11151D]/60 px-2.5 py-1.5 text-[11px] text-[#A4ABB8]">
+                  <div>
+                    Observed:{" "}
+                    <span className="text-[#E8E6E0]">
+                      {
+                        agent.macro_analysis.observed_indicators.filter(
+                          (ind) => ind.value !== null && ind.status !== "missing"
+                        ).length
+                      }
+                      /{agent.macro_analysis.observed_indicators.length}
+                    </span>{" "}
+                    ({agent.macro_analysis.data_status})
+                  </div>
+                  {agent.macro_analysis.inferred_regime && (
+                    <div className="mt-0.5">
+                      Inferred Regime:{" "}
+                      <span className="text-[#CDBB91]">
+                        {agent.macro_analysis.inferred_regime.label}
+                      </span>{" "}
+                      ({agent.macro_analysis.inferred_regime.claim_type})
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}

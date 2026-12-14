@@ -16,6 +16,7 @@ _TOKEN_PATTERNS = [
     re.compile(r"(AIza[0-9A-Za-z\-_]{10,})"),
     re.compile(r"(sk-[A-Za-z0-9]{10,})"),
     re.compile(r"(postgresql(?:\+\w+)?://[^:\s]+:)([^@\s]+)(@)", re.IGNORECASE),
+    re.compile(r"([?&](?:api_key|token|key)=)([^&\s]+)", re.IGNORECASE),
 ]
 
 
@@ -28,6 +29,7 @@ def redact_secrets(text: str) -> str:
     redacted = _TOKEN_PATTERNS[1].sub("[REDACTED]", redacted)
     redacted = _TOKEN_PATTERNS[2].sub("[REDACTED]", redacted)
     redacted = _TOKEN_PATTERNS[3].sub(r"\1[REDACTED]\3", redacted)
+    redacted = _TOKEN_PATTERNS[4].sub(r"\1[REDACTED]", redacted)
     return redacted
 
 
