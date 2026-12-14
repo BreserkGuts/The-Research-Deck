@@ -22,9 +22,8 @@ logger = logging.getLogger(__name__)
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     configure_logging(settings.log_level)
-    # Ensure schema exists for local SQLite quickstart; PostgreSQL uses Alembic migrations
-    if settings.database_url.startswith("sqlite"):
-        Base.metadata.create_all(bind=get_engine())
+    # Ensure schema exists for SQLite quickstart and fresh Postgres deploys without pre-run Alembic
+    Base.metadata.create_all(bind=get_engine())
     logger.info(
         "Application started (provider_mode=%s, env=%s)",
         settings.research_provider_mode,

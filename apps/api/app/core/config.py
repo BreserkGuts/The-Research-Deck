@@ -42,6 +42,22 @@ class Settings(BaseSettings):
     def _normalize_mode(cls, value: str) -> str:
         return str(value).strip().lower()
 
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        url = str(value).strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://") :]
+        return url
+
+    @field_validator("gemini_model", mode="before")
+    @classmethod
+    def _normalize_gemini_model(cls, value: str) -> str:
+        cleaned = str(value or "").strip()
+        return cleaned or "gemini-2.5-flash"
+
     @property
     def cors_origin_list(self) -> list[str]:
         origins = [

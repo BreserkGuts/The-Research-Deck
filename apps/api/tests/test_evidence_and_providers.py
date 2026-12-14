@@ -124,3 +124,12 @@ async def test_live_providers_fail_closed_without_keys() -> None:
     bundle = build_providers(settings)
     with pytest.raises(ProviderNotConfiguredError):
         await bundle.market.resolve_company("AAPL")
+
+
+def test_settings_normalize_render_postgres_url_and_empty_gemini_model() -> None:
+    s1 = Settings(database_url="postgres://user:pass@host:5432/dbname", gemini_model="")
+    assert s1.database_url == "postgresql+psycopg://user:pass@host:5432/dbname"
+    assert s1.gemini_model == "gemini-2.5-flash"
+
+    s2 = Settings(database_url="postgresql://user:pass@host:5432/dbname")
+    assert s2.database_url == "postgresql+psycopg://user:pass@host:5432/dbname"

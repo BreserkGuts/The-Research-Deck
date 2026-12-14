@@ -835,6 +835,40 @@ class LiveGeminiLLMProvider:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
+    def _candidate_models(self) -> list[str]:
+        preferred = (self._settings.gemini_model or "").strip()
+        candidates = [preferred, "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+        return list(dict.fromkeys(m for m in candidates if m))
+
+    async def _generate_with_model_fallback(
+        self,
+        client: Any,
+        contents: str,
+        config: Any,
+    ) -> Any:
+        last_exc: Exception | None = None
+        for model_name in self._candidate_models():
+            try:
+                return await asyncio.to_thread(
+                    client.models.generate_content,
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc).lower()
+                if "404" in msg or "not found" in msg or "not_found" in msg:
+                    logger.warning(
+                        "Gemini model '%s' unavailable (%s); trying fallback model.",
+                        model_name,
+                        redact_secrets(str(exc)),
+                    )
+                    continue
+                raise
+        assert last_exc is not None
+        raise last_exc
+
     async def infer_macro_regime(
         self,
         *,
@@ -875,9 +909,8 @@ class LiveGeminiLLMProvider:
             from google.genai import types
 
             client = genai.Client(api_key=api_key)
-            response = await asyncio.to_thread(
-                client.models.generate_content,
-                model=self._settings.gemini_model or "gemini-3.5-flash-lite",
+            response = await self._generate_with_model_fallback(
+                client,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=MACRO_SYSTEM_PROMPT,
@@ -951,9 +984,8 @@ class LiveGeminiLLMProvider:
             f"Validation warnings: {json.dumps(validation_warnings)}\n"
             f"Specialist outputs: {json.dumps(compact_inputs)}\n"
         )
-        response = await asyncio.to_thread(
-            client.models.generate_content,
-            model=self._settings.gemini_model or "gemini-3.5-flash-lite",
+        response = await self._generate_with_model_fallback(
+            client,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
