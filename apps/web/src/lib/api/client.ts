@@ -11,7 +11,13 @@ import type {
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  return configured || "http://localhost:8000";
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined" && window.location.hostname === "127.0.0.1") {
+    return "http://127.0.0.1:8000";
+  }
+  return "http://localhost:8000";
 }
 
 export class ApiError extends Error {
@@ -26,15 +32,26 @@ export class ApiError extends Error {
 }
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const url = `${getApiBaseUrl()}${path}`;
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-    cache: "no-store",
-  });
+  const baseUrl = getApiBaseUrl();
+  const url = `${baseUrl}${path}`;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "Network error";
+    throw new ApiError(
+      "NETWORK_ERROR",
+      `Failed to fetch from backend (${baseUrl}): ${detail}. Ensure the FastAPI server is running and CORS allows this origin.`,
+      0
+    );
+  }
 
   if (!res.ok) {
     let code = "HTTP_ERROR";

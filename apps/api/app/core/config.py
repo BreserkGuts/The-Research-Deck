@@ -44,9 +44,18 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        origins = [item.strip() for item in self.cors_origins.split(",") if item.strip()]
-        if self.web_origin and self.web_origin not in origins:
-            origins.append(self.web_origin)
+        origins = [
+            item.strip().rstrip("/")
+            for item in self.cors_origins.split(",")
+            if item.strip()
+        ]
+        web_origin = self.web_origin.strip().rstrip("/")
+        if web_origin and web_origin not in origins:
+            origins.append(web_origin)
+        if self.app_env in {"development", "test"}:
+            for local_origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
+                if local_origin not in origins:
+                    origins.append(local_origin)
         return origins
 
     def secret_values(self) -> list[str]:
